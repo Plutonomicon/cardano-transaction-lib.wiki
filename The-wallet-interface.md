@@ -1,0 +1,14 @@
+One of the goals of this library is to be compatible with several different browser-based wallets. At the moment, we are focusing our efforts on finalizing a proof-of-concept using Nami, but we welcome contributions from JS developers who can help us integrate additional wallets (e.g. Gero, Yoroi, etc...). This can be worked on in parallel with our Purescript efforts.
+
+### Your contributions
+You can help us by writing the necessary JS code to integrate additional light wallets. Each of these wallet integrations should support an abstract wallet interface (see below). Then, we can use Purescript's JS FFI to import each JS interface and connect it with the rest of the Purescript codebase. This means that all of the internal implementation can be in JS and no Purescript experience is required to contribute -- we just need to be able to eventually import the interface as a CommonJS module to call it from Purescript.
+
+### The wallet interface
+A given wallet really only needs to support two pieces of functionality: getting a wallet address and signing transactions. We also need to be able to call an `enable` or similar function from Purescript to request that the user grant access to the wallet. Furthermore, we already have rather robust support for converting between different representations of data (e.g. `cardano-serialization-lib` types, native Purescript types, etc...). This means there is some flexibility in terms of parameter and return types, as indicated below (although each implementation should choose either one or another representation). For the most part, the types below refer to those from [`cardano-serialization-lib`](https://github.com/ngua/cardano-serialization-lib/blob/master/rust/pkg/cardano_serialization_lib.js.flow).
+
+An additional note: rather than using a global window object (e.g. `window.cardano.yoroi`), we would like each wallet function to accept an object parameter that is obtained from calling the `enable` function. We will hold a reference to this object on the Purescript side and pass it back across the FFI.
+
+- `getWalletAddress(apiObj)`
+  This can return either a `BaseAddress` or a bech32 string. Most wallets have the concept of multiple addresses with the notable exception of Nami which only has one. When this is eventually called in the Purescript code, we also only need one address returned. If a wallet supports multiple addresses, choosing which one to return can most likely be left as an implementation detail  
+- `signTx(tx, apiObj)`
+  The `tx` parameter can either be a `Transaction` or a transaction as a hex-encoded CBOR string. It should return either a `TransactionWitnessSet` or a `Transaction`. Note that if a `Transaction` is returned, we need to make sure that any existing witnesses are not removed from the original's witness set (although we can also do this in Purescript if necessary)
